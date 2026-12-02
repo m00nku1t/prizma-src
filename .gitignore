@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+*.so
+*.c
+build/dist/
+build/*.dmg
+build/dmg/
+build/*.log
+*.iconset/
