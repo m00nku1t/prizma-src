@@ -26,7 +26,7 @@
 4. `./build/build.sh` → `Prizma-1.1.0-arm64.dmg` (если окружения нет, скрипт создаст его сам).
 
 ## Сборка для Windows
-GitHub Actions → **Windows build** (`.github/workflows/windows.yml`), запуск вручную или по тегу `v*`.
+GitHub Actions → **Windows build** (`.github/workflows/windows.yml`), запускается сам при пуше в main (код, UI, build/) или вручную.
 На выходе артефакт: `Prizma-1.1.0-windows-x64.zip` и установщик `…-setup.exe`.
 На Windows нет Essentia — тональность определяется librosa (точность ниже).
 
