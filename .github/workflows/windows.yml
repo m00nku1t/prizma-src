@@ -51,6 +51,17 @@ jobs:
           if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
           & $iscc prizma.iss
           Copy-Item out\*.exe ..\
+      - name: Проверка запуска exe
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "wb\dist\Prizma\Prizma.exe" -PassThru
+          Start-Sleep -Seconds 25
+          $log = "$env:USERPROFILE\.beatinfo\log.txt"
+          if (Test-Path $log) { Get-Content $log -Tail 40 }
+          if ($p.HasExited) { throw "Prizma.exe завершился с кодом $($p.ExitCode)" }
+          if ((Test-Path $log) -and (Select-String -Path $log -Pattern "Traceback" -Quiet)) { throw "в логе ошибка" }
+          Get-Process -Id $p.Id | Format-List ProcessName,MainWindowTitle,WorkingSet64
+          Stop-Process -Id $p.Id -Force
       - uses: actions/upload-artifact@v4
         with:
           name: Prizma-windows
