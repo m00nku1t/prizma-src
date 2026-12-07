@@ -11,7 +11,7 @@ datas += [("ui.html", "."), ("icon.png", "."), ("fonts", "fonts")]
 deno = os.path.join(os.path.dirname(sys.executable), "deno")
 if os.path.exists(deno):
     binaries += [(deno, ".")]
-hidden += ["app", "beatinfo", "yt", "tags", "daw", "dragsrc", "PyObjCTools", "PyObjCTools.AppHelper", "json", "re", "struct", "urllib.request", "ssl", "numpy", "scipy", "librosa", "soundfile", "essentia", "essentia.standard",
+hidden += ["app", "beatinfo", "yt", "tags", "daw", "json", "re", "struct", "urllib.request", "ssl", "numpy", "scipy", "librosa", "soundfile", "essentia", "essentia.standard",
            "webview", "webview.dom", "webview.platforms.cocoa", "yt_dlp", "mutagen", "mutagen.id3", "mutagen.mp3",
            "mutagen.mp4", "mutagen.flac", "mutagen.wave", "mutagen.aiff", "PIL", "PIL.Image", "PIL.ImageOps",
            "pillow_heif", "imageio_ffmpeg", "Quartz", "AppKit", "Foundation", "objc", "http.server", "secrets", "mimetypes"]

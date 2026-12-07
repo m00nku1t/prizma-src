@@ -10,7 +10,7 @@ SRC="$HOME_DIR/app"
 pkill -f "beatinfo/app/app.py" 2>/dev/null || true
 rm -f "$HOME_DIR/beatinfo.py" "$HOME_DIR/logic_apply.applescript"   # остатки старой версии
 mkdir -p "$SRC" "$HOME/Applications"
-cp -R "$DIR/beatinfo.py" "$DIR/yt.py" "$DIR/tags.py" "$DIR/app.py" "$DIR/daw.py" "$DIR/dragsrc.py" "$DIR/ui.html" "$DIR/icon.png" "$DIR/fonts" "$SRC/"
+cp -R "$DIR/beatinfo.py" "$DIR/yt.py" "$DIR/tags.py" "$DIR/app.py" "$DIR/daw.py" "$DIR/ui.html" "$DIR/icon.png" "$DIR/fonts" "$SRC/"
 
 echo "→ venv и зависимости (2–5 мин при первой установке)"
 [ -x "$HOME_DIR/venv/bin/python" ] || python3 -m venv "$HOME_DIR/venv"

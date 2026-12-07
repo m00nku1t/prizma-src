@@ -34,7 +34,6 @@ window = None
 TOKEN = secrets.token_urlsafe(16)
 PENDING = {}
 ALLOWED = {}  # id -> путь к файлу, который можно отдавать плееру
-MIDS = {}  # id -> временный .mid для перетаскивания
 
 
 MAC = sys.platform == "darwin"
@@ -91,11 +90,6 @@ class Handler(BaseHTTPRequestHandler):
             if q.get("t", [""])[0] != TOKEN or q.get("id", [""])[0] not in ALLOWED:
                 return self.send_error(403)
             return self.send_file(Path(ALLOWED[q["id"][0]]))
-        if u.path == "/mid":
-            q = parse_qs(u.query)
-            if q.get("t", [""])[0] != TOKEN or q.get("id", [""])[0] not in MIDS:
-                return self.send_error(403)
-            return self.send_file(Path(MIDS[q["id"][0]]))
         rel = Path(u.path.lstrip("/") or "ui.html")
         if rel.is_absolute() or ".." in rel.parts:
             return self.send_error(403)
@@ -201,35 +195,7 @@ class Api:
             traceback.print_exc()
             return {"ok": False, "error": str(e)}
 
-    # ---------- DAW ----------
-    def drag_mid(self, path, bpm, root, minor):
-        if not MAC:
-            return {"ok": False, "error": "nodrag"}
-        try:
-            daw.start_drag(daw.temp_mid(path, float(bpm), root, bool(minor)))
-            return {"ok": True}
-        except Exception as e:
-            traceback.print_exc()
-            return {"ok": False, "error": str(e)}
-
-    def mid_url(self, path, bpm, root, minor):
-        """Для перетаскивания в Windows: ссылка на временный .mid (DownloadURL)."""
-        out = daw.temp_mid(path, float(bpm), root, bool(minor))
-        aid = "m" + secrets.token_hex(6)
-        MIDS[aid] = out
-        return {"url": f"/mid?id={aid}&t={TOKEN}", "name": Path(out).name}
-
-    def save_mid(self, path, bpm, root, minor):
-        try:
-            out = daw.save_mid_near(path, float(bpm), root, bool(minor))
-            reveal_file(out)
-            return {"ok": True, "path": out, "name": Path(out).name}
-        except PermissionError:
-            return {"ok": False, "error": "Нет прав на запись в папку с битом"}
-        except Exception as e:
-            traceback.print_exc()
-            return {"ok": False, "error": str(e)}
-
+    # ---------- подпись файла ----------
     def sign_file(self, path, bpm, root, minor):
         try:
             r = daw.sign(path, float(bpm), root, bool(minor))

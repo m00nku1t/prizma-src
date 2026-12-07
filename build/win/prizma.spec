@@ -19,7 +19,7 @@ hidden += ["app", "beatinfo", "yt", "tags", "daw", "json", "re", "struct", "urll
            "mutagen.flac", "mutagen.wave", "mutagen.aiff", "PIL", "PIL.Image", "PIL.ImageOps", "pillow_heif",
            "imageio_ffmpeg", "http.server", "secrets", "mimetypes"]
 a = Analysis(["main.py"], pathex=["."], binaries=binaries, datas=datas, hiddenimports=hidden,
-             excludes=["tkinter", "matplotlib", "IPython", "pytest", "Cython", "essentia", "objc", "AppKit", "Foundation", "dragsrc"],
+             excludes=["tkinter", "matplotlib", "IPython", "pytest", "Cython", "essentia", "objc", "AppKit", "Foundation"],
              noarchive=False)
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="Prizma", console=False, strip=False, upx=False,

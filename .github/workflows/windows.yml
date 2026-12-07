@@ -18,7 +18,7 @@ jobs:
           python -m pip install -U pip
           pip install librosa soundfile pywebview imageio-ffmpeg mutagen pillow pillow-heif "yt-dlp[default]" deno pyinstaller cython setuptools
           npm install --no-save javascript-obfuscator html-minifier-terser
-      - name: Тест анализа и MIDI
+      - name: Тест анализа и подписи
         shell: python
         run: |
           import numpy as np, soundfile as sf, sys
@@ -29,7 +29,7 @@ jobs:
           import beatinfo, daw
           r = beatinfo.analyze("test.wav")
           print("analyze:", r["bpm"], r["key"], r["engine"])
-          print("mid:", daw.make_mid("test.mid", r["bpm"], r["root"], r["minor"]))
+          print("sign:", daw.sign("test.wav", r["bpm"], r["root"], r["minor"]))
           print("ffmpeg:", beatinfo.find_ffmpeg())
       - name: Сборка
         shell: pwsh

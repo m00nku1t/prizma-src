@@ -173,10 +173,6 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;
 .seg button[aria-checked="true"]{background:var(--color-bg-control-hover);color:var(--color-text-primary);box-shadow:var(--shadow-border)}
 @media (hover:hover){.seg button:hover{color:var(--color-text-primary)}}
 .tap{margin-left:auto;height:36px}
-/* перетаскивание в DAW */
-.btn.drag{cursor:grab;user-select:none;-webkit-user-select:none}
-.btn.drag:active{cursor:grabbing}
-.btn.drag .mid{font:600 0.625rem/1 Inter,sans-serif;letter-spacing:.06em;padding:3px 5px;border-radius:5px;background:oklch(0.22 0.05 122 / 0.16);box-shadow:inset 0 0 0 1px oklch(0.22 0.05 122 / 0.35)}
 /* очередь */
 .queue{font-size:var(--t-caption);color:var(--color-text-tertiary);margin-top:4px}
 /* история */
@@ -209,7 +205,7 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;
 
 /* ---------- bottom ---------- */
 .actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-height:44px;position:relative}
-.toast{position:absolute;left:0;bottom:2px;max-width:calc(100% - 500px);display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:12px;
+.toast{position:absolute;left:0;bottom:2px;max-width:calc(100% - 360px);display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:12px;
   background:var(--color-bg-control);box-shadow:var(--shadow-float);font-size:var(--t-body-sm);
   opacity:0;transform:translateY(6px);transition:opacity .2s ease-out,transform .2s ease-out;pointer-events:none}
 .toast.show{opacity:1;transform:none;pointer-events:auto}
@@ -479,11 +475,7 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;
     </div>
     <div class="grp" id="actA">
     <button class="btn secondary" id="copy" type="button" disabled>Копировать</button>
-    <button class="btn secondary" id="sign" type="button" disabled title="Переименует файл в «Название 140 C#m» и запишет BPM и тональность в теги">Подписать файл</button>
-    <button class="btn primary drag" id="daw" type="button" disabled title="Тяни в проект FL Studio, Ableton, Logic и др. — MIDI с темпом и тональностью. Клик — сохранить .mid рядом с битом">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
-      Перетащи в DAW <span class="mid" aria-hidden="true">MIDI</span>
-    </button>
+    <button class="btn primary" id="sign" type="button" disabled title="Переименует файл в «Название 140 C#m» и запишет BPM и тональность в теги">Подписать файл</button>
     </div>
   </div>
 </div>
@@ -510,7 +502,6 @@ const MOCK={
     onYtProgress(92,"convert","[FREE] twentythree + fakemink type beat - i hate");await sleep(500);
     return {ok:true,path:"/Users/demo/Downloads/beats/[FREE] twentythree + fakemink type beat - i hate.mp3"}},
   copy:async()=>true, reveal:async()=>true, open_url:async()=>true,
-  drag_mid:async()=>({ok:true}), mid_url:async()=>({url:"/mid?id=x",name:"beat.mid"}), save_mid:async(p,b,r,m)=>({ok:true,name:`beat ${b} ${r}${m?"m":""}.mid`}),
   sign_file:async(p,b,r,m)=>{await sleep(300);const n=p.split("/").pop().replace(/\.(\w+)$/,` ${b} ${r}${m?"m":""}.$1`);return {ok:true,path:p.replace(/[^/]+$/,n),name:n,tagged:true,audio:null}},
   history:async()=>[{path:"/Users/demo/Downloads/beats/MOB 140 C#m.mp3",name:"MOB 140 C#m.mp3",bpm:"140",key:"C#m",camelot:"12A",source:"youtube",ts:Date.now()/1000-3600,exists:true},
     {path:"/Users/demo/Downloads/beats/2523 wysa.mp3",name:"2523 wysa.mp3",bpm:"137",key:"Em",camelot:"9A",source:"file",ts:Date.now()/1000-90000,exists:true},
@@ -599,7 +590,7 @@ async function load(p,source="file"){
     $("#fsub").textContent="Не удалось прочитать файл"; resetMetrics(); toast(String(e.message||e),"err");
   }finally{busy=false; ["#bpmCard","#keyCard"].forEach(s=>$(s).classList.remove("loading"))}
 }
-function setActions(on){ ["#copy","#sign","#daw"].forEach(s=>$(s).disabled=!on) }
+function setActions(on){ ["#copy","#sign"].forEach(s=>$(s).disabled=!on) }
 function resetMetrics(){
   R=null; $("#bpm").className="value num empty"; $("#bpm").innerHTML="000<small>BPM</small>"; $("#bpmSub").textContent="Появится после анализа или настучи пробелом";
   $("#key").className="value empty"; $("#key").textContent="—"; $("#keySub").textContent="Появится после анализа";
@@ -628,7 +619,6 @@ function render(){
   $("#keySub").innerHTML=`Camelot ${cam(sel.key)}<span class="dot"></span>${meter(R.key_confidence)}`;
   const main={root:R.root,minor:R.minor}, alt={root:R.alt_root,minor:R.alt_minor};
   const on=k=>k.root===sel.key.root&&k.minor===sel.key.minor;
-  clearTimeout(window.__pm); window.__pm=setTimeout(prepMid,150);
   $("#keySeg").innerHTML=`<button type="button" role="radio" aria-checked="${on(main)}" tabindex="${on(main)?0:-1}" data-i="0">${keyName(main)}</button>${MIRROR}<button type="button" role="radio" aria-checked="${on(alt)}" tabindex="${on(alt)?0:-1}" data-i="1" aria-label="${keyName(alt)}, параллельная">${keyName(alt)}</button>`;
 }
 const summary=()=>`${fmt(sel.bpm)} BPM · ${keyName(sel.key)} (${cam(sel.key)})`;
@@ -730,7 +720,7 @@ async function setZoom(z){
 }
 $("#zIn").onclick=()=>setZoom(zoom+0.1); $("#zOut").onclick=()=>setZoom(zoom-0.1);
 async function init(){ const c=await api().get_config(); OS=c.platform||"mac";
-  if(OS!=="mac"){ ["#reveal","#tReveal"].forEach(s=>{$(s).title=FINDER();$(s).setAttribute("aria-label",FINDER())}); $("#daw").draggable=true }
+  if(OS!=="mac"){ ["#reveal","#tReveal"].forEach(s=>{$(s).title=FINDER();$(s).setAttribute("aria-label",FINDER())}); }
   setFolder(c); zoom=c.zoom||1; document.documentElement.style.zoom=zoom; $("#zVal").textContent=Math.round(zoom*100)+"%";
   setTimeout(async()=>{ const u=await api().check_update(); if(u&&u.new) toast(`Вышла Prizma ${u.version}`,"info",{sticky:true,action:{label:"Скачать",fn:()=>api().open_url(u.url)}}) },2500) }
 window.pywebview?init():(window.addEventListener("pywebviewready",init), setTimeout(()=>{if(!window.pywebview)init()},300));
@@ -784,27 +774,6 @@ $("#sign").onclick=async()=>{
   catch(e){ toast(String(e.message||e),"err") }
   finally{ b.disabled=false }
 };
-/* перетащи в DAW: потянул — системное перетаскивание .mid; клик — сохранить .mid рядом с битом */
-let midLink=null;
-async function prepMid(){ if(OS==="mac"||!R||!path) return; try{ midLink=await api().mid_url(path,sel.bpm,sel.key.root,sel.key.minor) }catch(e){ midLink=null } }
-$("#daw").addEventListener("dragstart",e=>{
-  if(OS==="mac"||!midLink){ e.preventDefault(); return }
-  e.dataTransfer.effectAllowed="copy";
-  e.dataTransfer.setData("DownloadURL",`audio/midi:${midLink.name}:${location.origin}${midLink.url}`);
-});
-$("#daw").addEventListener("click",()=>{ if(OS!=="mac"&&!$("#daw").disabled) saveMid() });
-$("#daw").addEventListener("mousedown",e=>{
-  const btn=$("#daw"); if(OS!=="mac"||btn.disabled||e.button!==0||!R) return; e.preventDefault();
-  const x0=e.clientX,y0=e.clientY; let started=false;
-  const clean=()=>{removeEventListener("mousemove",mv); removeEventListener("mouseup",up)};
-  const mv=ev=>{ if(!started&&Math.hypot(ev.clientX-x0,ev.clientY-y0)>4){ started=true; clean();
-    api().drag_mid(path,sel.bpm,sel.key.root,sel.key.minor).then(r=>{ if(r&&!r.ok) toast(r.error,"err") }) } };
-  const up=()=>{ clean(); if(!started) saveMid() };
-  addEventListener("mousemove",mv); addEventListener("mouseup",up);
-});
-$("#daw").addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){e.preventDefault(); e.stopPropagation(); saveMid()} });
-async function saveMid(){ const r=await api().save_mid(path,sel.bpm,sel.key.root,sel.key.minor);
-  r.ok?toast(`Сохранил ${r.name} рядом с битом — перетащи его в проект`,"ok"):toast(r.error,"err") }
 
 /* ---------- история ---------- */
 let H=[];
