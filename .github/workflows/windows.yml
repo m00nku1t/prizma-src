@@ -1,0 +1,59 @@
+name: Windows build
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - name: Зависимости
+        run: |
+          python -m pip install -U pip
+          pip install librosa soundfile pywebview imageio-ffmpeg mutagen pillow pillow-heif "yt-dlp[default]" deno pyinstaller cython setuptools
+          npm install --no-save javascript-obfuscator html-minifier-terser
+      - name: Тест анализа и MIDI
+        shell: python
+        run: |
+          import numpy as np, soundfile as sf, sys
+          sys.path.insert(0, ".")
+          sr = 22050; t = np.arange(sr * 8) / sr
+          y = 0.3 * np.sin(2 * np.pi * 220 * t) * (np.sin(2 * np.pi * 2 * t) > 0)
+          sf.write("test.wav", y, sr)
+          import beatinfo, daw
+          r = beatinfo.analyze("test.wav")
+          print("analyze:", r["bpm"], r["key"], r["engine"])
+          print("mid:", daw.make_mid("test.mid", r["bpm"], r["root"], r["minor"]))
+          print("ffmpeg:", beatinfo.find_ffmpeg())
+      - name: Сборка
+        shell: pwsh
+        run: |
+          $B = "wb"; New-Item -ItemType Directory $B | Out-Null
+          Copy-Item app.py,beatinfo.py,tags.py,yt.py,daw.py,icon.png $B
+          Copy-Item -Recurse fonts $B
+          Copy-Item build\main.py,build\win\prizma.spec,build\win\version.txt,build\win\prizma.iss $B
+          node build/obfuscate.js ui.src.html "$B/ui.html"
+          Set-Location $B
+          python -c "from PIL import Image; Image.open('icon.png').save('Prizma.ico', sizes=[(16,16),(24,24),(32,32),(48,48),(64,64),(128,128),(256,256)])"
+          python -c "from setuptools import setup; from Cython.Build import cythonize; setup(script_args=['build_ext','--inplace'], ext_modules=cythonize(['beatinfo.py','yt.py','tags.py','daw.py','app.py'], compiler_directives={'language_level':3,'binding':False,'emit_code_comments':False}, quiet=True))"
+          Get-ChildItem *.pyd
+          Remove-Item beatinfo.py,yt.py,tags.py,daw.py,app.py,*.c
+          python -m PyInstaller --noconfirm --clean prizma.spec
+          if (!(Test-Path dist\Prizma\Prizma.exe)) { throw "no exe" }
+          Compress-Archive -Path dist\Prizma -DestinationPath ..\Prizma-1.1.0-windows-x64.zip
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc prizma.iss
+          Copy-Item out\*.exe ..\
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Prizma-windows
+          path: |
+            Prizma-1.1.0-windows-x64.zip
+            Prizma-1.1.0-windows-x64-setup.exe
+          retention-days: 30

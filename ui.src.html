@@ -173,6 +173,35 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;
 .seg button[aria-checked="true"]{background:var(--color-bg-control-hover);color:var(--color-text-primary);box-shadow:var(--shadow-border)}
 @media (hover:hover){.seg button:hover{color:var(--color-text-primary)}}
 .tap{margin-left:auto;height:36px}
+/* перетаскивание в DAW */
+.btn.drag{cursor:grab;user-select:none;-webkit-user-select:none}
+.btn.drag:active{cursor:grabbing}
+.btn.drag .mid{font:600 0.625rem/1 Inter,sans-serif;letter-spacing:.06em;padding:3px 5px;border-radius:5px;background:oklch(0.22 0.05 122 / 0.16);box-shadow:inset 0 0 0 1px oklch(0.22 0.05 122 / 0.35)}
+/* очередь */
+.queue{font-size:var(--t-caption);color:var(--color-text-tertiary);margin-top:4px}
+/* история */
+.histview{grid-template-columns:minmax(0,1fr)}
+.hist{display:flex;flex-direction:column;padding:16px 18px;height:100%}
+.hhead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.hhead h2{font-size:var(--t-title);font-weight:600;margin-right:auto}
+.hhead .field{flex:0 1 280px;height:34px}
+.hhead .btn{height:34px}
+.hlist{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;margin:0 -6px;padding:0 6px}
+.hrow{display:grid;grid-template-columns:minmax(0,1fr) 84px 104px 34px;align-items:center;gap:12px;width:100%;padding:6px 6px 6px 4px;border-radius:10px;transition:background-color .15s ease-out}
+.hrow+.hrow{margin-top:2px}
+@media (hover:hover){.hrow:hover{background:var(--color-bg-control)}}
+.hrow .n{min-width:0;text-align:start;padding:3px 6px;border-radius:8px}
+.hrow .n:disabled{cursor:default}
+.hrow .n b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hrow .n small{display:block;font-size:var(--t-caption);color:var(--color-text-tertiary)}
+.hrow .v{font-weight:600}
+.hrow .v small{font-weight:500;color:var(--color-text-tertiary);margin-left:4px;font-size:var(--t-caption)}
+.hrow.gone{opacity:.45}
+.hrow .x{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--color-text-tertiary)}
+@media (hover:hover){.hrow .x:hover{color:var(--color-text-primary);background:var(--color-bg-control-hover)}}
+.hcols{display:grid;grid-template-columns:minmax(0,1fr) 84px 104px 34px;gap:12px;padding:0 6px 6px 10px;font-size:var(--t-caption);font-weight:500;letter-spacing:.05em;text-transform:uppercase;color:var(--color-text-tertiary)}
+.hempty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;color:var(--color-text-tertiary);font-size:var(--t-body-sm)}
+.hempty h3{font-size:var(--t-title);font-weight:600;color:var(--color-text-primary)}
 .tap.active{box-shadow:0 0 0 1px var(--color-accent-solid);color:var(--color-accent-text)}
 .loading .value,.loading .sub{color:transparent;background:linear-gradient(90deg,var(--color-bg-inset),var(--color-bg-control),var(--color-bg-inset));background-size:200% 100%;border-radius:8px;animation:sh 1.2s linear infinite;width:fit-content}
 .loading .sub *{visibility:hidden}
@@ -180,7 +209,7 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;
 
 /* ---------- bottom ---------- */
 .actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-height:44px;position:relative}
-.toast{position:absolute;left:0;bottom:2px;max-width:calc(100% - 340px);display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:12px;
+.toast{position:absolute;left:0;bottom:2px;max-width:calc(100% - 500px);display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:12px;
   background:var(--color-bg-control);box-shadow:var(--shadow-float);font-size:var(--t-body-sm);
   opacity:0;transform:translateY(6px);transition:opacity .2s ease-out,transform .2s ease-out;pointer-events:none}
 .toast.show{opacity:1;transform:none;pointer-events:auto}
@@ -265,12 +294,13 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;
     <div class="tabs" role="tablist" aria-label="Разделы">
       <button type="button" role="tab" id="tabA" aria-selected="true" aria-controls="viewA">Анализ</button>
       <button type="button" role="tab" id="tabT" aria-selected="false" aria-controls="viewT" tabindex="-1">Теги и обложка</button>
+      <button type="button" role="tab" id="tabH" aria-selected="false" aria-controls="viewH" tabindex="-1">История</button>
     </div>
     <form class="yt" id="ytForm" autocomplete="off">
       <label class="field" for="yt">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
         <span class="sr-only">Ссылка на YouTube</span>
-        <input id="yt" name="url" type="url" inputmode="url" spellcheck="false" placeholder="Ссылка на YouTube">
+        <input id="yt" name="url" type="text" inputmode="url" spellcheck="false" placeholder="Ссылки на YouTube">
       </label>
       <button class="btn secondary" id="ytBtn" type="submit">Скачать MP3</button>
     </form>
@@ -304,6 +334,7 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;
           <div class="wave" aria-hidden="true"><canvas id="dlCanvas"></canvas></div>
           <div class="pct num" id="dlPct">0%</div>
           <div class="stage" id="dlStage">Подключаюсь…</div>
+          <div class="queue num" id="dlQueue" hidden></div>
         </div>
 
         <!-- плеер -->
@@ -421,10 +452,25 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;
     </section>
   </main>
 
+  <main id="viewH" role="tabpanel" aria-labelledby="tabH" class="histview" hidden>
+    <section class="card" aria-labelledby="histH">
+      <div class="inner hist">
+        <div class="hhead">
+          <h2 id="histH">История</h2>
+          <label class="field" for="hq"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <span class="sr-only">Поиск по истории</span><input id="hq" type="search" placeholder="Название, BPM или тональность" autocomplete="off" spellcheck="false"></label>
+          <button class="btn ghost" id="hClear" type="button">Очистить</button>
+        </div>
+        <div class="hcols" id="hCols" aria-hidden="true"><span>Бит</span><span>Темп</span><span>Тональность</span><span></span></div>
+        <div class="hlist" id="hList" role="list"></div>
+      </div>
+    </section>
+  </main>
+
   <div class="actions">
     <div class="toast" id="toast" role="status" aria-live="polite">
       <span class="ic" id="tIc" aria-hidden="true">i</span><span class="msg" id="tMsg"></span>
-      <button class="btn secondary" id="ax" type="button" hidden>Открыть настройки</button>
+      <button class="btn secondary" id="ax" type="button" hidden></button>
       <button class="x" id="tX" type="button" aria-label="Закрыть уведомление">✕</button>
     </div>
     <div class="grp" id="actT" hidden>
@@ -433,9 +479,10 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;
     </div>
     <div class="grp" id="actA">
     <button class="btn secondary" id="copy" type="button" disabled>Копировать</button>
-    <button class="btn primary" id="apply" type="button" disabled>
-      Применить в Logic
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+    <button class="btn secondary" id="sign" type="button" disabled title="Переименует файл в «Название 140 C#m» и запишет BPM и тональность в теги">Подписать файл</button>
+    <button class="btn primary drag" id="daw" type="button" disabled title="Тяни в проект FL Studio, Ableton, Logic и др. — MIDI с темпом и тональностью. Клик — сохранить .mid рядом с битом">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
+      Перетащи в DAW <span class="mid" aria-hidden="true">MIDI</span>
     </button>
     </div>
   </div>
@@ -443,7 +490,10 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;
 
 <script>
 const $=s=>document.querySelector(s);
-let R=null, sel={bpm:null,key:null}, path=null, range=[70,180], busy=false, zoom=1;
+let R=null, sel={bpm:null,key:null}, path=null, range=[70,180], busy=false, zoom=1, OS="mac";
+const base=p=>String(p).split(/[\\/]/).pop();
+const mod=e=>OS==="mac"?e.metaKey:e.ctrlKey;
+const FINDER=()=>OS==="mac"?"Показать в Finder":"Показать в папке";
 
 /* ---------- мок для превью в браузере ---------- */
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -459,8 +509,14 @@ const MOCK={
     for(let p=0;p<=90;p+=6){await sleep(110);onYtProgress(p,"download","[FREE] twentythree + fakemink type beat - i hate")}
     onYtProgress(92,"convert","[FREE] twentythree + fakemink type beat - i hate");await sleep(500);
     return {ok:true,path:"/Users/demo/Downloads/beats/[FREE] twentythree + fakemink type beat - i hate.mp3"}},
-  apply:async()=>{await sleep(500);return {ok:true,msg:"Готово",code:"ok"}},
-  copy:async()=>true, reveal:async()=>true, open_settings:async()=>true,
+  copy:async()=>true, reveal:async()=>true, open_url:async()=>true,
+  drag_mid:async()=>({ok:true}), mid_url:async()=>({url:"/mid?id=x",name:"beat.mid"}), save_mid:async(p,b,r,m)=>({ok:true,name:`beat ${b} ${r}${m?"m":""}.mid`}),
+  sign_file:async(p,b,r,m)=>{await sleep(300);const n=p.split("/").pop().replace(/\.(\w+)$/,` ${b} ${r}${m?"m":""}.$1`);return {ok:true,path:p.replace(/[^/]+$/,n),name:n,tagged:true,audio:null}},
+  history:async()=>[{path:"/Users/demo/Downloads/beats/MOB 140 C#m.mp3",name:"MOB 140 C#m.mp3",bpm:"140",key:"C#m",camelot:"12A",source:"youtube",ts:Date.now()/1000-3600,exists:true},
+    {path:"/Users/demo/Downloads/beats/2523 wysa.mp3",name:"2523 wysa.mp3",bpm:"137",key:"Em",camelot:"9A",source:"file",ts:Date.now()/1000-90000,exists:true},
+    {path:"/Users/demo/Downloads/old.wav",name:"old.wav",bpm:"92",key:"F",camelot:"7B",source:"file",ts:Date.now()/1000-900000,exists:false}],
+  history_remove:async()=>true, history_clear:async()=>true,
+  check_update:async()=>({new:false}),
   tags_read:async()=>({ok:true,data:{title:"i hate",artist:"twentythree",album:"",album_artist:"",producer:"kult",genre:"Hip-Hop",year:"2026",track:"",bpm:"",key:"",comment:"",cover:null,supported:true,format:"MP3"}}),
   cover_pick:async()=>({ok:true,url:"icon.png"}), cover_from:async()=>({ok:true,url:"icon.png"}),
   tags_write:async(p,d)=>({ok:true,data:{...d,cover:"icon.png",supported:true,format:"MP3"}}),
@@ -483,11 +539,10 @@ let tTimer;
 function toast(msg,kind="info",opts={}){
   const t=$("#toast"); clearTimeout(tTimer);
   t.className=`toast ${kind} show`; $("#tMsg").textContent=msg; $("#tIc").textContent=kind==="ok"?"✓":kind==="err"?"!":"i";
-  $("#ax").hidden=!opts.ax;
+  const ax=$("#ax"); ax.hidden=!opts.action; if(opts.action){ax.textContent=opts.action.label; ax.onclick=()=>{t.classList.remove("show"); opts.action.fn()}}
   if(kind!=="err"&&!opts.sticky) tTimer=setTimeout(()=>t.classList.remove("show"),4000);
 }
 $("#tX").onclick=()=>$("#toast").classList.remove("show");
-$("#ax").onclick=()=>api().open_settings();
 
 
 /* ---------- волна в стиле иконки: тонкие линии, белый → лайм ---------- */
@@ -523,27 +578,28 @@ const silkP=new Silk($("#wCanvas")), silkD=new Silk($("#dlCanvas"));
 /* ---------- состояния карточки ---------- */
 function view(name){["drop","dl","player"].forEach(v=>$("#"+v).hidden=v!==name); requestAnimationFrame(()=>{silkP.resize();silkD.resize()})}
 
-async function load(p){
+async function load(p,source="file"){
   if(busy||!p)return; busy=true; path=p; tapInfo=""; stopAudio();
   view("player");
-  $("#fname").textContent=p.split("/").pop(); $("#fname").title=p.split("/").pop(); $("#fsub").textContent="Анализирую…";
+  $("#fname").textContent=base(p); $("#fname").title=base(p); $("#fsub").textContent="Анализирую…";
   silkP.setPeaks(fakePeaks(140).map(v=>v*.25)); silkP.dim=false; silkP.head=false; $("#play").disabled=true; setBeat(null);
   ["#bpmCard","#keyCard"].forEach(s=>$(s).classList.add("loading"));
-  $("#apply").disabled=$("#copy").disabled=true;
+  setActions(false);
   try{
-    const r=await api().analyze(p,range[0],range[1]);
+    const r=await api().analyze(p,range[0],range[1],source);
     if(!r.ok) throw new Error(r.error);
     R=r.data; sel.bpm=R.bpm; sel.key={root:R.root,minor:R.minor}; render(); setBeat(sel.bpm,4);
     $("#fsub").textContent=`${fmtT(R.duration)} · ${p.split(".").pop().toUpperCase()}`;
     silkP.setPeaks(R.peaks); setProgress(0);
     $("#tDur").textContent=fmtT(R.duration); $("#wave").setAttribute("aria-valuemax",Math.round(R.duration));
     if(R.audio){$("#audio").src=R.audio; $("#play").disabled=false}
-    $("#apply").disabled=$("#copy").disabled=false;
+    setActions(true);
     toast(`Готово: ${summary()}`,"ok");
   }catch(e){
     $("#fsub").textContent="Не удалось прочитать файл"; resetMetrics(); toast(String(e.message||e),"err");
   }finally{busy=false; ["#bpmCard","#keyCard"].forEach(s=>$(s).classList.remove("loading"))}
 }
+function setActions(on){ ["#copy","#sign","#daw"].forEach(s=>$(s).disabled=!on) }
 function resetMetrics(){
   R=null; $("#bpm").className="value num empty"; $("#bpm").innerHTML="000<small>BPM</small>"; $("#bpmSub").textContent="Появится после анализа или настучи пробелом";
   $("#key").className="value empty"; $("#key").textContent="—"; $("#keySub").textContent="Появится после анализа";
@@ -572,6 +628,7 @@ function render(){
   $("#keySub").innerHTML=`Camelot ${cam(sel.key)}<span class="dot"></span>${meter(R.key_confidence)}`;
   const main={root:R.root,minor:R.minor}, alt={root:R.alt_root,minor:R.alt_minor};
   const on=k=>k.root===sel.key.root&&k.minor===sel.key.minor;
+  clearTimeout(window.__pm); window.__pm=setTimeout(prepMid,150);
   $("#keySeg").innerHTML=`<button type="button" role="radio" aria-checked="${on(main)}" tabindex="${on(main)?0:-1}" data-i="0">${keyName(main)}</button>${MIRROR}<button type="button" role="radio" aria-checked="${on(alt)}" tabindex="${on(alt)?0:-1}" data-i="1" aria-label="${keyName(alt)}, параллельная">${keyName(alt)}</button>`;
 }
 const summary=()=>`${fmt(sel.bpm)} BPM · ${keyName(sel.key)} (${cam(sel.key)})`;
@@ -621,10 +678,10 @@ document.addEventListener("keydown",e=>{
   const typing=/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
   const kbdBtn=document.activeElement.tagName==="BUTTON"&&document.activeElement!==$("#tap")&&document.activeElement.matches(":focus-visible");
   if(e.code==="Space"&&!typing&&!kbdBtn&&tab==="A"&&!e.repeat){e.preventDefault(); tap()}
-  if(e.code==="KeyK"&&!typing&&!e.metaKey&&!$("#play").disabled){e.preventDefault();$("#play").click()}
-  if(e.metaKey&&(e.key==="="||e.key==="+")){e.preventDefault();setZoom(zoom+0.1)}
-  if(e.metaKey&&e.key==="-"){e.preventDefault();setZoom(zoom-0.1)}
-  if(e.metaKey&&e.key==="0"){e.preventDefault();setZoom(1)}
+  if(e.code==="KeyK"&&!typing&&!mod(e)&&!$("#play").disabled){e.preventDefault();$("#play").click()}
+  if(mod(e)&&(e.key==="="||e.key==="+")){e.preventDefault();setZoom(zoom+0.1)}
+  if(mod(e)&&e.key==="-"){e.preventDefault();setZoom(zoom-0.1)}
+  if(mod(e)&&e.key==="0"){e.preventDefault();setZoom(1)}
 });
 
 /* ---------- скачивание ---------- */
@@ -637,16 +694,29 @@ window.onYtProgress=(p,stage,title)=>{
   $("#dlPct").textContent=`${Math.round(p)}%`;
   $("#dlStage").textContent=stage==="start"?"Подключаюсь к YouTube…":stage==="convert"?"Конвертирую в MP3 320 kbps…":stage==="done"?"Готово":"Скачиваю аудио…";
 };
+const ytQ=[]; let ytBusy=false, ytDone=0, ytTotal=0;
+const ytLinks=t=>t.split(/[\s,]+/).map(x=>x.trim()).filter(x=>/^(https?:\/\/)?([\w-]+\.)?(youtube\.com|youtu\.be)\//i.test(x));
+function showQueue(){ const q=$("#dlQueue"); q.hidden=ytTotal<2; q.textContent=`Бит ${ytDone+1} из ${ytTotal}${ytQ.length?` · в очереди ещё ${ytQ.length}`:""}` }
 $("#ytForm").onsubmit=async e=>{
-  e.preventDefault(); const url=$("#yt").value.trim();
-  if(!url){toast("Вставь ссылку на видео YouTube","err");$("#yt").focus();return}
-  stopAudio(); silkD.setPeaks(dlPeaks);
-  $("#dlTitle").textContent="Получаю информацию о видео…"; onYtProgress(0,"start","");
-  const b=$("#ytBtn"); b.disabled=true; b.textContent="Скачиваю…";
-  try{const r=await api().yt_download(url); if(!r.ok) throw new Error(r.error);
-    $("#yt").value=""; await load(r.path)}
-  catch(err){view(path?"player":"drop"); toast(String(err.message||err),"err")}
-  finally{b.disabled=false;b.textContent="Скачать MP3"; cancelAnimationFrame(dlRaf); dlRaf=null}
+  e.preventDefault(); const raw=$("#yt").value.trim();
+  if(!raw){toast("Вставь ссылку на видео YouTube","err");$("#yt").focus();return}
+  const links=ytLinks(raw);
+  if(!links.length){toast("Не вижу ссылок на YouTube. Нужна ссылка вида youtu.be/… или youtube.com/watch?v=…","err");return}
+  ytQ.push(...links); ytTotal+=links.length; $("#yt").value="";
+  if(ytBusy){ showQueue(); toast(links.length>1?`Добавил в очередь: ${links.length}`:"Добавил в очередь","info"); return }
+  ytBusy=true; ytDone=0; let fails=0;
+  const b=$("#ytBtn"); b.textContent="В очередь";
+  while(ytQ.length){
+    const url=ytQ.shift(); stopAudio(); silkD.setPeaks(dlPeaks);
+    $("#dlTitle").textContent="Получаю информацию о видео…"; onYtProgress(0,"start",""); showQueue();
+    try{const r=await api().yt_download(url); if(!r.ok) throw new Error(r.error);
+      cancelAnimationFrame(dlRaf); dlRaf=null; await load(r.path,"youtube")}
+    catch(err){fails++; toast(String(err.message||err),"err")}
+    ytDone++;
+  }
+  if(!path) view("drop"); else if(!$("#dl").hidden) view("player");
+  if(ytTotal>1) toast(fails?`Скачано ${ytTotal-fails} из ${ytTotal}. Всё есть во вкладке «История»`:`Скачано: ${ytTotal}. Всё есть во вкладке «История»`, fails?"err":"ok");
+  ytBusy=false; ytTotal=0; b.textContent="Скачать MP3"; cancelAnimationFrame(dlRaf); dlRaf=null; $("#dlQueue").hidden=true;
 };
 
 /* ---------- папка и масштаб ---------- */
@@ -659,7 +729,10 @@ async function setZoom(z){
   await api().set_zoom(zoom);
 }
 $("#zIn").onclick=()=>setZoom(zoom+0.1); $("#zOut").onclick=()=>setZoom(zoom-0.1);
-async function init(){ const c=await api().get_config(); setFolder(c); zoom=c.zoom||1; document.documentElement.style.zoom=zoom; $("#zVal").textContent=Math.round(zoom*100)+"%" }
+async function init(){ const c=await api().get_config(); OS=c.platform||"mac";
+  if(OS!=="mac"){ ["#reveal","#tReveal"].forEach(s=>{$(s).title=FINDER();$(s).setAttribute("aria-label",FINDER())}); $("#daw").draggable=true }
+  setFolder(c); zoom=c.zoom||1; document.documentElement.style.zoom=zoom; $("#zVal").textContent=Math.round(zoom*100)+"%";
+  setTimeout(async()=>{ const u=await api().check_update(); if(u&&u.new) toast(`Вышла Prizma ${u.version}`,"info",{sticky:true,action:{label:"Скачать",fn:()=>api().open_url(u.url)}}) },2500) }
 window.pywebview?init():(window.addEventListener("pywebviewready",init), setTimeout(()=>{if(!window.pywebview)init()},300));
 
 /* ---------- прочие события ---------- */
@@ -697,16 +770,70 @@ document.addEventListener("dragenter",e=>{e.preventDefault();dragDepth++;$("#inn
 document.addEventListener("dragover",e=>e.preventDefault());
 document.addEventListener("dragleave",e=>{e.preventDefault();if(--dragDepth<=0){dragDepth=0;$("#inner").classList.remove("over")}});
 document.addEventListener("drop",e=>{e.preventDefault();dragDepth=0;$("#inner").classList.remove("over")});
-window.onDropped=p=>tab==="T"?openTagFile(p):load(p);
+window.onDropped=p=>{ if(tab==="T") openTagFile(p); else { setTab("A"); load(p) } };
 
 $("#copy").onclick=async()=>{await api().copy(summary()); toast(`Скопировано: ${summary()}`,"ok")};
-$("#apply").onclick=async()=>{
-  const btn=$("#apply"); btn.disabled=true; toast("Выставляю темп и тональность в Logic…","info",{sticky:true});
-  try{const r=await api().apply(sel.bpm,sel.key.root,sel.key.minor);
-    r.ok?toast(`В Logic: ${summary()}`,"ok"):toast(r.msg,"err",{ax:r.code==="ax"})}
-  catch(e){toast(String(e),"err")}
-  finally{btn.disabled=false}
+$("#sign").onclick=async()=>{
+  if(!path||!R) return; const b=$("#sign"); b.disabled=true;
+  const wasPlaying=!audio.paused, t=audio.currentTime;
+  try{ const r=await api().sign_file(path,sel.bpm,sel.key.root,sel.key.minor); if(!r.ok) throw new Error(r.error);
+    if(T.file===path){T.file=r.path; T.path=null}
+    path=r.path; $("#fname").textContent=r.name; $("#fname").title=r.name;
+    if(r.audio){audio.src=r.audio; audio.addEventListener("loadedmetadata",()=>{audio.currentTime=t; if(wasPlaying) audio.play().catch(()=>{})},{once:true})}
+    toast(r.tagged?`Подписано: ${r.name} · BPM и тональность в тегах`:`Переименовано: ${r.name}`,"ok") }
+  catch(e){ toast(String(e.message||e),"err") }
+  finally{ b.disabled=false }
 };
+/* перетащи в DAW: потянул — системное перетаскивание .mid; клик — сохранить .mid рядом с битом */
+let midLink=null;
+async function prepMid(){ if(OS==="mac"||!R||!path) return; try{ midLink=await api().mid_url(path,sel.bpm,sel.key.root,sel.key.minor) }catch(e){ midLink=null } }
+$("#daw").addEventListener("dragstart",e=>{
+  if(OS==="mac"||!midLink){ e.preventDefault(); return }
+  e.dataTransfer.effectAllowed="copy";
+  e.dataTransfer.setData("DownloadURL",`audio/midi:${midLink.name}:${location.origin}${midLink.url}`);
+});
+$("#daw").addEventListener("click",()=>{ if(OS!=="mac"&&!$("#daw").disabled) saveMid() });
+$("#daw").addEventListener("mousedown",e=>{
+  const btn=$("#daw"); if(OS!=="mac"||btn.disabled||e.button!==0||!R) return; e.preventDefault();
+  const x0=e.clientX,y0=e.clientY; let started=false;
+  const clean=()=>{removeEventListener("mousemove",mv); removeEventListener("mouseup",up)};
+  const mv=ev=>{ if(!started&&Math.hypot(ev.clientX-x0,ev.clientY-y0)>4){ started=true; clean();
+    api().drag_mid(path,sel.bpm,sel.key.root,sel.key.minor).then(r=>{ if(r&&!r.ok) toast(r.error,"err") }) } };
+  const up=()=>{ clean(); if(!started) saveMid() };
+  addEventListener("mousemove",mv); addEventListener("mouseup",up);
+});
+$("#daw").addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){e.preventDefault(); e.stopPropagation(); saveMid()} });
+async function saveMid(){ const r=await api().save_mid(path,sel.bpm,sel.key.root,sel.key.minor);
+  r.ok?toast(`Сохранил ${r.name} рядом с битом — перетащи его в проект`,"ok"):toast(r.error,"err") }
+
+/* ---------- история ---------- */
+let H=[];
+const ago=ts=>{const d=(Date.now()/1000-ts); if(d<60)return"только что"; if(d<3600)return`${Math.floor(d/60)} мин назад`; if(d<86400)return`${Math.floor(d/3600)} ч назад`;
+  return new Date(ts*1000).toLocaleDateString("ru-RU",{day:"numeric",month:"short"})};
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const REVEAL=`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>`;
+let hItems=[];
+function renderHist(){
+  const q=$("#hq").value.trim().toLowerCase();
+  hItems=q?H.filter(x=>(x.name+" "+x.bpm+" "+x.key+" "+x.camelot).toLowerCase().includes(q)):H;
+  $("#hCols").hidden=!hItems.length; $("#hClear").disabled=!H.length;
+  if(!hItems.length){ $("#hList").innerHTML=H.length?`<div class="hempty"><h3>Ничего не нашёл</h3><p>Попробуй другое название, BPM или тональность</p></div>`:
+    `<div class="hempty"><h3>Здесь появятся биты</h3><p>Всё, что скачаешь с YouTube или проанализируешь, —<br>с темпом и тональностью</p></div>`; return }
+  $("#hList").innerHTML=hItems.map((x,i)=>`<div class="hrow${x.exists?"":" gone"}" role="listitem">
+    <button type="button" class="n" data-open="${i}" title="${x.exists?"Открыть в анализе":"Файл перемещён или удалён"}" ${x.exists?"":"disabled"}><b>${esc(x.name)}</b><small>${x.source==="youtube"?"YouTube · ":""}${ago(x.ts)}${x.exists?"":" · файла нет"}</small></button>
+    <span class="v num">${esc(x.bpm)}<small>BPM</small></span>
+    <span class="v">${esc(x.key)}<small>${esc(x.camelot||"")}</small></span>
+    ${x.exists?`<button type="button" class="x" data-reveal="${i}" aria-label="${FINDER()}" title="${FINDER()}">${REVEAL}</button>`:`<button type="button" class="x" data-del="${i}" aria-label="Убрать из истории" title="Убрать из истории">✕</button>`}
+  </div>`).join("");
+}
+$("#hList").onclick=async e=>{ const t=e.target.closest("[data-open],[data-reveal],[data-del]"); if(!t||t.disabled) return;
+  const x=hItems[+(t.dataset.open??t.dataset.reveal??t.dataset.del)]; if(!x) return;
+  if(t.dataset.open!==undefined){ setTab("A"); load(x.path) }
+  else if(t.dataset.reveal!==undefined) api().reveal(x.path);
+  else { await api().history_remove(x.path); loadHist() } };
+async function loadHist(){ H=await api().history()||[]; renderHist() }
+$("#hq").addEventListener("input",renderHist);
+$("#hClear").onclick=async()=>{ if(!H.length||!confirm("Очистить историю? Сами файлы останутся на месте.")) return; await api().history_clear(); loadHist() };
 
 /* ---------- подсказки для жанра и года ---------- */
 const SUGG={
@@ -739,14 +866,14 @@ document.querySelectorAll("input[data-suggest]").forEach(inp=>{
 /* ---------- вкладки ---------- */
 let tab="A";
 function setTab(t){
-  tab=t; const a=t==="A";
-  $("#tabA").setAttribute("aria-selected",a); $("#tabT").setAttribute("aria-selected",!a);
-  $("#tabA").tabIndex=a?0:-1; $("#tabT").tabIndex=a?-1:0;
-  $("#viewA").hidden=!a; $("#viewT").hidden=a; $("#actA").hidden=!a; $("#actT").hidden=a;
-  if(!a) loadTags();
+  tab=t;
+  for(const k of ["A","T","H"]){ const on=k===t; $("#tab"+k).setAttribute("aria-selected",on); $("#tab"+k).tabIndex=on?0:-1; $("#view"+k).hidden=!on }
+  $("#actA").hidden=t!=="A"; $("#actT").hidden=t!=="T";
+  if(t==="T") loadTags(); if(t==="H") loadHist();
 }
-$("#tabA").onclick=()=>setTab("A"); $("#tabT").onclick=()=>setTab("T");
-$(".tabs").addEventListener("keydown",e=>{if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();const n=tab==="A"?"T":"A";setTab(n);$("#tab"+n).focus()}});
+$("#tabA").onclick=()=>setTab("A"); $("#tabT").onclick=()=>setTab("T"); $("#tabH").onclick=()=>setTab("H");
+$(".tabs").addEventListener("keydown",e=>{ if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft") return; e.preventDefault();
+  const o=["A","T","H"], n=o[(o.indexOf(tab)+(e.key==="ArrowRight"?1:2))%3]; setTab(n); $("#tab"+n).focus() });
 
 /* ---------- теги ---------- */
 let T={orig:null,path:null,file:null,coverChanged:false,removeCover:false,coverUrl:null};
@@ -765,7 +892,7 @@ async function loadTags(){
   const r=await api().tags_read(T.file);
   if(!r.ok){toast(r.error,"err");return}
   if(!r.data.supported){toast("Этот формат не подходит. Выбери MP3, WAV, AIFF, M4A или FLAC.","err"); T.file=null; return loadTags()}
-  T.path=T.file; T.orig=r.data; const n=T.file.split("/").pop();
+  T.path=T.file; T.orig=r.data; const n=base(T.file);
   $("#tFile").textContent=n; $("#tFile").title=n; $("#tFmt").textContent=r.data.format;
   fillForm(r.data);
 }
@@ -791,7 +918,7 @@ $("#tagPick").onclick=async()=>openTagFile(await api().pick_file());
 $("#tOther").onclick=$("#tagPick").onclick;
 $("#tagUseBeat").onclick=()=>openTagFile(path);
 $("#tReveal").onclick=()=>T.file&&api().reveal(T.file);
-document.addEventListener("keydown",e=>{ if(e.metaKey&&e.key==="s"&&tab==="T"){e.preventDefault(); if(!$("#tSave").disabled) $("#tSave").click()} });
+document.addEventListener("keydown",e=>{ if(mod(e)&&e.key==="s"&&tab==="T"){e.preventDefault(); if(!$("#tSave").disabled) $("#tSave").click()} });
 </script>
 </body>
 </html>

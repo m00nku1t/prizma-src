@@ -1,5 +1,5 @@
-const fs=require('fs');const O=require('/tmp/obf/node_modules/javascript-obfuscator');
-const {minify}=require('/tmp/obf/node_modules/html-minifier-terser');
+const fs=require('fs');const O=require('javascript-obfuscator');
+const {minify}=require('html-minifier-terser');
 (async()=>{
  let html=fs.readFileSync(process.argv[2],'utf8');
  const m=html.match(/<script>([\s\S]*?)<\/script>/); 

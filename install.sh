@@ -10,7 +10,7 @@ SRC="$HOME_DIR/app"
 pkill -f "beatinfo/app/app.py" 2>/dev/null || true
 rm -f "$HOME_DIR/beatinfo.py" "$HOME_DIR/logic_apply.applescript"   # остатки старой версии
 mkdir -p "$SRC" "$HOME/Applications"
-cp -R "$DIR/beatinfo.py" "$DIR/yt.py" "$DIR/tags.py" "$DIR/app.py" "$DIR/ui.html" "$DIR/logic_apply.applescript" "$DIR/icon.png" "$DIR/fonts" "$SRC/"
+cp -R "$DIR/beatinfo.py" "$DIR/yt.py" "$DIR/tags.py" "$DIR/app.py" "$DIR/daw.py" "$DIR/dragsrc.py" "$DIR/ui.html" "$DIR/icon.png" "$DIR/fonts" "$SRC/"
 
 echo "→ venv и зависимости (2–5 мин при первой установке)"
 [ -x "$HOME_DIR/venv/bin/python" ] || python3 -m venv "$HOME_DIR/venv"
@@ -57,13 +57,12 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
   <key>CFBundleDisplayName</key><string>Prizma</string>
   <key>CFBundleIdentifier</key><string>local.prizma.app</string>
   <key>CFBundleVersion</key><string>1.0</string>
-  <key>CFBundleShortVersionString</key><string>1.0</string>
+  <key>CFBundleShortVersionString</key><string>1.1</string>
   <key>CFBundleExecutable</key><string>Prizma</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>LSMinimumSystemVersion</key><string>12.0</string>
   <key>NSHighResolutionCapable</key><true/>
-  <key>NSAppleEventsUsageDescription</key><string>Prizma выставляет темп и тональность в Logic Pro.</string>
 </dict></plist>
 EOF
 touch "$APP"
@@ -72,5 +71,3 @@ codesign --force --deep -s - "$APP" 2>/dev/null || true
 echo
 echo "Готово. Запуск: open ~/Applications/Prizma.app"
 open "$APP"
-echo "Для кнопки «Применить в Logic» выдай доступ Prizma.app:"
-echo '  open "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"'

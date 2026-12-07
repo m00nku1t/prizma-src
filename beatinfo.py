@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
-"""Prizma — определение BPM и тональности бита + установка в Logic Pro.
+"""Prizma — определение BPM и тональности бита.
 
 Использование:
   python3 beatinfo.py beat.wav             # только анализ
-  python3 beatinfo.py beat.wav --apply     # анализ + выставить темп/ключ в Logic
   python3 beatinfo.py beat.wav --min 60 --max 160
-  python3 beatinfo.py --dump-ui            # отладка: показать элементы UI Logic
 """
 import argparse
 import json
@@ -30,6 +28,7 @@ CAMELOT_MIN = {9: "8A", 4: "9A", 11: "10A", 6: "11A", 1: "12A", 8: "1A",
                3: "2A", 10: "3A", 5: "4A", 0: "5A", 7: "6A", 2: "7A"}
 
 
+NOWIN = {"creationflags": 0x08000000} if sys.platform.startswith("win") else {}
 NATIVE = {".wav", ".flac", ".aif", ".aiff", ".ogg", ".mp3"}
 
 
@@ -58,7 +57,7 @@ def to_wav(path):
     ff = find_ffmpeg()
     if ff:
         r = subprocess.run([ff, "-y", "-v", "error", "-i", str(path), "-ac", "2", "-ar", "44100", str(out)],
-                           capture_output=True, text=True)
+                           capture_output=True, text=True, **NOWIN)
         if r.returncode == 0 and out.exists():
             return out
     raise RuntimeError("Не удалось прочитать этот формат. Сохрани файл в WAV или MP3 и попробуй снова.")
@@ -252,31 +251,15 @@ def analyze(path, lo=70, hi=180, engine="auto"):
     return res
 
 
-# ---------------- Logic Pro ----------------
+# ---------------- пути ----------------
 FROZEN = bool(getattr(sys, "frozen", False))
 RES = Path(getattr(sys, "_MEIPASS", Path(__file__).parent)).resolve()  # ресурсы: рядом с кодом или внутри .app
-LOGIC_SCRIPT = RES / "logic_apply.applescript"
-
-
-def apply_to_logic(bpm, key):
-    """key: dict с полями root, minor. Возвращает (ok, msg, code)."""
-    args = ["osascript", str(LOGIC_SCRIPT), f"{bpm:g}", key["root"], "minor" if key["minor"] else "major", "/usr/bin/false" if FROZEN else sys.executable]
-    r = subprocess.run(args, capture_output=True, text=True)
-    out = (r.stdout + r.stderr).strip()
-    if r.returncode == 0:
-        return True, out, "ok"
-    if "-1719" in out or "-25211" in out or "assistive" in out.lower() or "Упрощенного доступа" in out:
-        return False, "Нет доступа к управлению Logic — включи Prizma в «Универсальный доступ»", "ax"
-    if "NOLOGIC" in out:
-        return False, "Logic Pro не запущен — открой проект и нажми ещё раз", "nologic"
-    if "-1743" in out:
-        return False, "Нет разрешения на автоматизацию System Events", "auto"
-    return False, out.split("execution error:")[-1].strip()[:160], "err"
 
 
 def copy_clipboard(text):
     try:
-        subprocess.run(["pbcopy"], input=text, text=True, check=True)
+        if sys.platform == "darwin":
+            subprocess.run(["pbcopy"], input=text, text=True, check=True)
     except Exception:
         pass
 
@@ -290,21 +273,15 @@ def notify(title, text):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="BPM и тональность бита (+ установка в Logic Pro)")
+    ap = argparse.ArgumentParser(description="BPM и тональность бита")
     ap.add_argument("file", nargs="?", help="аудиофайл (wav/aiff/mp3/m4a/flac)")
-    ap.add_argument("--apply", action="store_true", help="выставить темп и ключ в открытом проекте Logic")
     ap.add_argument("--min", type=float, default=70, help="мин. BPM для свёртки (по умолч. 70)")
     ap.add_argument("--max", type=float, default=180, help="макс. BPM для свёртки (по умолч. 180)")
     ap.add_argument("--engine", choices=["auto", "librosa", "essentia"], default="auto")
     ap.add_argument("--json", action="store_true", help="вывод в JSON")
     ap.add_argument("--notify", action="store_true", help="уведомление macOS с результатом")
-    ap.add_argument("--dump-ui", action="store_true", help="отладка: элементы UI Logic с темпом/ключом")
     a = ap.parse_args()
 
-    if a.dump_ui:
-        r = subprocess.run(["osascript", str(LOGIC_SCRIPT), "dump"], capture_output=True, text=True)
-        print(r.stdout or r.stderr)
-        return
     if not a.file:
         ap.error("укажи аудиофайл")
 
@@ -322,11 +299,6 @@ def main():
         alt = f", альтернатива: {key['alt']}" if key.get("alt") else ""
         print(f"Тональность:  {key['key']}  [{key['camelot']}]  (уверенность {res['key_confidence']}{alt}, {key['engine']})")
 
-    if a.apply:
-        ok, msg, _ = apply_to_logic(bpm["bpm"], key)
-        print(("✓ Logic: " if ok else "✗ Logic: ") + (msg or ("применено" if ok else "ошибка")))
-        if not ok:
-            sys.exit(2)
     if a.notify:
         notify("Prizma", summary)
 

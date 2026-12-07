@@ -3,6 +3,7 @@
 import json
 import mimetypes
 import os
+import re
 import secrets
 import subprocess
 import sys
@@ -19,6 +20,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import beatinfo  # noqa: E402
 HERE = beatinfo.RES
 import tags  # noqa: E402
+import daw  # noqa: E402
+
+VERSION = "1.1.0"
+RELEASES_API = "https://api.github.com/repos/m00nku1t/prizma/releases/latest"
 
 IMAGES = ("jpg", "jpeg", "png", "webp", "heic", "gif", "bmp", "tiff")
 AUDIO = ("wav", "aif", "aiff", "mp3", "m4a", "flac", "ogg", "caf", "aac", "alac", "opus", "webm", "mp4")
@@ -29,6 +34,33 @@ window = None
 TOKEN = secrets.token_urlsafe(16)
 PENDING = {}
 ALLOWED = {}  # id -> путь к файлу, который можно отдавать плееру
+MIDS = {}  # id -> временный .mid для перетаскивания
+
+
+MAC = sys.platform == "darwin"
+WIN = sys.platform.startswith("win")
+
+
+# ---------------- система ----------------
+def reveal_file(path):
+    if MAC:
+        subprocess.run(["open", "-R", str(path)])
+    elif WIN:
+        subprocess.run(["explorer", "/select,", str(Path(path))])
+    else:
+        subprocess.run(["xdg-open", str(Path(path).parent)])
+
+
+def open_link(url):
+    import webbrowser
+    webbrowser.open(url)
+
+
+def clipboard(text):
+    if MAC:
+        clipboard(text)
+    elif WIN:
+        subprocess.run(["clip"], input=text.encode("utf-16"), creationflags=0x08000000)
 
 
 # ---------------- настройки ----------------
@@ -59,6 +91,11 @@ class Handler(BaseHTTPRequestHandler):
             if q.get("t", [""])[0] != TOKEN or q.get("id", [""])[0] not in ALLOWED:
                 return self.send_error(403)
             return self.send_file(Path(ALLOWED[q["id"][0]]))
+        if u.path == "/mid":
+            q = parse_qs(u.query)
+            if q.get("t", [""])[0] != TOKEN or q.get("id", [""])[0] not in MIDS:
+                return self.send_error(403)
+            return self.send_file(Path(MIDS[q["id"][0]]))
         rel = Path(u.path.lstrip("/") or "ui.html")
         if rel.is_absolute() or ".." in rel.parts:
             return self.send_error(403)
@@ -122,7 +159,8 @@ class Api:
         import yt
         cfg = load_cfg()
         d = str(yt.save_dir())
-        return {"folder": d, "folder_name": Path(d).name, "zoom": cfg.get("zoom", 1.0)}
+        return {"folder": d, "folder_name": Path(d).name, "zoom": cfg.get("zoom", 1.0), "version": VERSION,
+                "platform": "mac" if MAC else "win" if WIN else "linux"}
 
     def pick_file(self):
         types = ("Аудио (" + ";".join(f"*.{e}" for e in AUDIO) + ")",)
@@ -147,27 +185,93 @@ class Api:
             pass
         return z
 
-    def analyze(self, path, lo, hi):
+    def analyze(self, path, lo, hi, source="file"):
         try:
             data = beatinfo.analyze(path, float(lo), float(hi))
             try:
                 data["audio"] = audio_url(path)
             except Exception:
                 data["audio"] = None
+            try:
+                daw.history_add(str(path), data["bpm"], daw.key_tag(data["root"], data["minor"]), data["camelot"], source)
+            except Exception:
+                traceback.print_exc()
             return {"ok": True, "data": data}
         except Exception as e:
             traceback.print_exc()
             return {"ok": False, "error": str(e)}
 
-    def apply(self, bpm, root, minor):
+    # ---------- DAW ----------
+    def drag_mid(self, path, bpm, root, minor):
+        if not MAC:
+            return {"ok": False, "error": "nodrag"}
         try:
-            ok, msg, code = beatinfo.apply_to_logic(float(bpm), {"root": root, "minor": bool(minor)})
-            return {"ok": ok, "msg": msg or ("Готово" if ok else "Ошибка"), "code": code}
+            daw.start_drag(daw.temp_mid(path, float(bpm), root, bool(minor)))
+            return {"ok": True}
         except Exception as e:
-            return {"ok": False, "msg": str(e), "code": "err"}
+            traceback.print_exc()
+            return {"ok": False, "error": str(e)}
 
-    def open_settings(self):
-        subprocess.run(["open", "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"])
+    def mid_url(self, path, bpm, root, minor):
+        """Для перетаскивания в Windows: ссылка на временный .mid (DownloadURL)."""
+        out = daw.temp_mid(path, float(bpm), root, bool(minor))
+        aid = "m" + secrets.token_hex(6)
+        MIDS[aid] = out
+        return {"url": f"/mid?id={aid}&t={TOKEN}", "name": Path(out).name}
+
+    def save_mid(self, path, bpm, root, minor):
+        try:
+            out = daw.save_mid_near(path, float(bpm), root, bool(minor))
+            reveal_file(out)
+            return {"ok": True, "path": out, "name": Path(out).name}
+        except PermissionError:
+            return {"ok": False, "error": "Нет прав на запись в папку с битом"}
+        except Exception as e:
+            traceback.print_exc()
+            return {"ok": False, "error": str(e)}
+
+    def sign_file(self, path, bpm, root, minor):
+        try:
+            r = daw.sign(path, float(bpm), root, bool(minor))
+            try:
+                r["audio"] = audio_url(r["path"])
+            except Exception:
+                r["audio"] = None
+            return {"ok": True, **r}
+        except PermissionError:
+            return {"ok": False, "error": "Файл защищён от записи. Проверь права доступа к нему."}
+        except Exception as e:
+            traceback.print_exc()
+            return {"ok": False, "error": str(e)}
+
+    # ---------- история ----------
+    def history(self):
+        return daw.history_list()
+
+    def history_remove(self, path):
+        daw.history_remove(path)
+        return True
+
+    def history_clear(self):
+        daw.history_clear()
+        return True
+
+    # ---------- обновления ----------
+    def check_update(self):
+        import urllib.request
+        try:
+            req = urllib.request.Request(RELEASES_API, headers={"Accept": "application/vnd.github+json", "User-Agent": "Prizma/" + VERSION})
+            with urllib.request.urlopen(req, timeout=6) as r:
+                j = json.loads(r.read().decode())
+            tag = str(j.get("tag_name", "")).lstrip("vV")
+            ver = lambda v: tuple(int(x) for x in re.findall(r"\d+", v)[:3])
+            return {"new": bool(tag) and ver(tag) > ver(VERSION), "version": tag, "url": j.get("html_url")}
+        except Exception:
+            return {"new": False}
+
+    def open_url(self, url):
+        if str(url).startswith("https://github.com/m00nku1t/"):
+            open_link(url)
         return True
 
     def yt_download(self, url):
@@ -185,7 +289,7 @@ class Api:
             return {"ok": False, "error": str(e)}
 
     def reveal(self, path):
-        subprocess.run(["open", "-R", path])
+        reveal_file(path)
         return True
 
     # ---------- теги ----------
@@ -220,7 +324,7 @@ class Api:
             return {"ok": False, "error": str(e)}
 
     def copy(self, text):
-        subprocess.run(["pbcopy"], input=text, text=True)
+        clipboard(text)
         return True
 
 
@@ -246,6 +350,8 @@ def bind(win):
 
 def mac_branding():
     """Имя и иконка в Dock/меню вместо «Python»."""
+    if not MAC:
+        return
     try:
         from Foundation import NSBundle
         from AppKit import NSApplication, NSImage
